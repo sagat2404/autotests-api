@@ -3,6 +3,28 @@ from typing import TypedDict
 from httpx import Response
 
 from clients.api_client import APIClient
+from clients.private_http_builder import AuthenticationUserDict, get_private_http_client
+
+
+class Exercise(TypedDict):
+    """
+    Описание структуры упражнения.
+    """
+    id: str
+    title: str
+    courseId: str
+    maxScore: int
+    minScore: int
+    orderIndex: int
+    description: str
+    estimatedTime: str
+
+
+class GetExerciseResponseDict(TypedDict):
+    """
+    Описание структуры ответа с информацией об упражнении.
+    """
+    exercise: Exercise
 
 
 class GetExercisesQueryDict(TypedDict):
@@ -10,6 +32,13 @@ class GetExercisesQueryDict(TypedDict):
     Описание структуры запроса на получение списка упражнений.
     """
     courseId: str
+
+
+class GetExercisesResponseDict(TypedDict):
+    """
+    Описание структуры ответа на получение списка упражнений.
+    """
+    exercises: list[Exercise]
 
 
 class CreateExercisesRequestDict(TypedDict):
@@ -25,6 +54,13 @@ class CreateExercisesRequestDict(TypedDict):
     estimatedTime: str
 
 
+class CreateExercisesResponseDict(TypedDict):
+    """
+    Описание структуры ответа на создание упражнений.
+    """
+    exercise: Exercise
+
+
 class UpdateExercisesRequestDict(TypedDict):
     """
     Описание структуры запроса на обновление упражнений.
@@ -36,6 +72,13 @@ class UpdateExercisesRequestDict(TypedDict):
     orderIndex: int | None
     description: str | None
     estimatedTime: str | None
+
+
+class UpdateExercisesResponseDict(TypedDict):
+    """
+    Описание структуры ответа на обновление упражнений.
+    """
+    exercise: Exercise
 
 
 class ExercisesClient(APIClient):
@@ -88,3 +131,53 @@ class ExercisesClient(APIClient):
         :return: Ответ от сервера в виде объекта httpx.Response
         """
         return self.delete(f"/api/v1/exercises/{exercise_id}")
+
+    def get_exercise(self, exercise_id: str) -> GetExerciseResponseDict:
+        """
+        Получает данные упражнения по его идентификатору.
+
+        :param exercise_id: Идентификатор упражнения.
+        :return: Словарь с данными упражнения.
+        """
+        response = self.get_exercise_api(exercise_id)
+        return response.json()
+
+    def get_exercises(self, request: GetExercisesQueryDict) -> GetExercisesResponseDict:
+        """
+        Получает список упражнений для указанного курса.
+
+        :param request: Словарь с параметром courseId.
+        :return: Словарь со списком упражнений.
+        """
+        response = self.get_exercises_api(query=request)
+        return response.json()
+
+    def create_exercise(self, request: CreateExercisesRequestDict) -> CreateExercisesResponseDict:
+        """
+        Создаёт новое упражнение.
+
+        :param request: Данные для создания упражнения.
+        :return: Словарь с данными созданного упражнения.
+        """
+        response = self.create_exercise_api(request)
+        return response.json()
+
+    def update_exercise(self, exercise_id: str, request: UpdateExercisesRequestDict) -> UpdateExercisesResponseDict:
+        """
+        Обновляет данные существующего упражнения.
+
+        :param exercise_id: Идентификатор упражнения.
+        :param request: Данные для обновления упражнения.
+        :return: Словарь с обновлёнными данными упражнения.
+        """
+        response = self.update_exercise_api(exercise_id, request)
+        return response.json()
+
+
+def get_exercises_client(user: AuthenticationUserDict) -> ExercisesClient:
+    """
+    Функция создаёт экземпляр ExercisesClient с уже настроенным HTTP-клиентом.
+
+    :return: Готовый к использованию ExercisesClient.
+    """
+    return ExercisesClient(client=get_private_http_client(user))
